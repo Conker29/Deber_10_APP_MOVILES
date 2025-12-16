@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/producto.dart';
 import '../models/pedido.dart';
 import '../widgets/producto_card.dart';
+import '../services/supabase_service.dart';
 
 class MenuScreen extends StatefulWidget {
   final Pedido pedido;
@@ -18,16 +19,38 @@ class MenuScreen extends StatefulWidget {
 }
 
 class _MenuScreenState extends State<MenuScreen> {
-  final List<Producto> _todosLosProductos = Producto.obtenerProductosEjemplo();
+  List<Producto> _todosLosProductos = [];
   List<Producto> _productosFiltrados = [];
   String _categoriaSeleccionada = 'Todas';
   final TextEditingController _busquedaController = TextEditingController();
-  bool _vistaGrid = true; // true = Grid, false = Lista
+  bool _vistaGrid = true;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _productosFiltrados = _todosLosProductos;
+    _cargarProductos();
+  }
+
+  Future<void> _cargarProductos() async {
+    setState(() => _isLoading = true);
+    
+    try {
+      final productos = await SupabaseService.obtenerProductos();
+      setState(() {
+        _todosLosProductos = productos;
+        _productosFiltrados = productos;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error al cargar productos: $e');
+      // Si falla, usar productos de ejemplo
+      setState(() {
+        _todosLosProductos = Producto.obtenerProductosEjemplo();
+        _productosFiltrados = _todosLosProductos;
+        _isLoading = false;
+      });
+    }
   }
 
   void _filtrarProductos(String query) {
@@ -66,9 +89,22 @@ class _MenuScreenState extends State<MenuScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text('Cargando productos...'),
+          ],
+        ),
+      );
+    }
+
     return Column(
       children: [
-        // Barra de búsqueda
+        // Barra de búsqueda y botón de actualizar
         Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -99,6 +135,15 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
               ),
               const SizedBox(width: 8),
+              // Botón refrescar
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                onPressed: _cargarProductos,
+                tooltip: 'Actualizar productos',
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.green.shade50,
+                ),
+              ),
               // Botón cambiar vista
               IconButton(
                 icon: Icon(_vistaGrid ? Icons.view_list : Icons.grid_view),
@@ -148,7 +193,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
         const SizedBox(height: 8),
 
-        // Grid o Lista de productos - USANDO ProductoCard
+        // Grid o Lista de productos
         Expanded(
           child: _productosFiltrados.isEmpty
               ? Center(
@@ -176,7 +221,6 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  // Vista en Grid usando ProductoCard
   Widget _construirVistaGrid() {
     return GridView.builder(
       padding: const EdgeInsets.all(16),
@@ -201,7 +245,6 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  // Vista en Lista usando ProductoCardLista
   Widget _construirVistaLista() {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -257,7 +300,7 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 }
 
-// Sheet de detalle del producto con opciones
+// Sheet de detalle del producto (mismo código que antes)
 class _DetalleProductoSheet extends StatefulWidget {
   final Producto producto;
   final Function(ItemPedido) onAgregar;

@@ -19,7 +19,56 @@ class Producto {
     this.disponible = true,
   });
 
-  // Datos de ejemplo
+  // Convertir desde JSON (Supabase)
+  factory Producto.fromJson(Map<String, dynamic> json) {
+    return Producto(
+      id: json['id'] ?? '',
+      nombre: json['nombre'] ?? '',
+      descripcion: json['descripcion'] ?? '',
+      precio: (json['precio'] is String)
+          ? double.parse(json['precio'])
+          : (json['precio'] ?? 0.0).toDouble(),
+      imagen: json['imagen'] ?? 'https://picsum.photos/200/200',
+      categoria: json['categoria'] ?? 'General',
+      disponible: json['disponible'] ?? true,
+      extras: json['extras'] != null
+          ? List<String>.from(json['extras'])
+          : _obtenerExtrasPorCategoria(json['categoria'] ?? 'General'),
+    );
+  }
+
+  // Convertir a JSON (para Supabase)
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'nombre': nombre,
+      'descripcion': descripcion,
+      'precio': precio,
+      'imagen': imagen,
+      'categoria': categoria,
+      'disponible': disponible,
+    };
+  }
+
+  // Obtener extras por categoría
+  static List<String> _obtenerExtrasPorCategoria(String categoria) {
+    switch (categoria) {
+      case 'Hamburguesas':
+        return ['Queso extra', 'Bacon', 'Doble carne'];
+      case 'Pizzas':
+        return ['Borde relleno', 'Extra queso', 'Champiñones'];
+      case 'Hot Dogs':
+        return ['Queso cheddar', 'Jalapeños', 'Bacon'];
+      case 'Pollo':
+        return ['Salsa BBQ', 'Salsa Ranch', 'Salsa Honey Mustard'];
+      case 'Acompañamientos':
+        return ['Tamaño grande', 'Queso fundido', 'Bacon bits'];
+      default:
+        return [];
+    }
+  }
+
+  // Datos de ejemplo (para cuando no hay conexión a Supabase)
   static List<Producto> obtenerProductosEjemplo() {
     return [
       Producto(

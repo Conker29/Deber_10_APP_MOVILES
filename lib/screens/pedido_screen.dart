@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/pedido.dart';
 import '../widgets/carrito_item.dart';
+import '../services/pedido_service.dart';
 
 class PedidoScreen extends StatefulWidget {
   final Pedido pedido;
@@ -343,7 +344,7 @@ class _PedidoScreenState extends State<PedidoScreen> {
     );
   }
 
-  void _confirmarPedido() {
+  void _confirmarPedido() async {
     // Validaciones
     if (_nombreController.text.isEmpty) {
       _mostrarError('Por favor ingresa tu nombre');
@@ -363,6 +364,33 @@ class _PedidoScreenState extends State<PedidoScreen> {
     widget.pedido.direccionEntrega = _direccionController.text;
     widget.pedido.notasEspeciales = _notasController.text;
 
+    // Mostrar indicador de carga
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+
+    // Intentar guardar en Supabase
+    final guardado = await PedidoService.guardarPedido(widget.pedido);
+    
+    if (!mounted) return;
+    
+    // Cerrar indicador de carga
+    Navigator.pop(context);
+
+    if (!guardado) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Advertencia: El pedido se procesó localmente'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    }
+
     // Mostrar diálogo de confirmación
     showDialog(
       context: context,
@@ -379,7 +407,9 @@ class _PedidoScreenState extends State<PedidoScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Tu pedido ha sido recibido exitosamente.'),
+            Text(guardado 
+              ? 'Tu pedido ha sido recibido exitosamente y guardado en nuestro sistema.'
+              : 'Tu pedido ha sido recibido exitosamente.'),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
@@ -431,10 +461,12 @@ class _PedidoScreenState extends State<PedidoScreen> {
               widget.onPedidoConfirmado();
               Navigator.of(context).popUntil((route) => route.isFirst);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('¡Pedido confirmado! Gracias por tu compra 🎉'),
+                SnackBar(
+                  content: Text(guardado 
+                    ? '¡Pedido confirmado y guardado! Gracias por tu compra 🎉'
+                    : '¡Pedido confirmado! Gracias por tu compra 🎉'),
                   backgroundColor: Colors.green,
-                  duration: Duration(seconds: 3),
+                  duration: const Duration(seconds: 3),
                 ),
               );
             },

@@ -1,8 +1,21 @@
 import 'package:flutter/material.dart';
+import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'models/pedido.dart';
+import 'services/supabase_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Inicializar Supabase
+  try {
+    await SupabaseService.initialize();
+    print('✅ Supabase inicializado correctamente');
+  } catch (e) {
+    print('⚠️ Error al inicializar Supabase: $e');
+    print('La app funcionará con datos locales');
+  }
+  
   runApp(const MyApp());
 }
 
@@ -34,7 +47,6 @@ class _MyAppState extends State<MyApp> {
       debugShowCheckedModeBanner: false,
       title: 'Fast Food App',
       
-      // WIDGET #1: Tema de la aplicación
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.orange,
@@ -43,12 +55,31 @@ class _MyAppState extends State<MyApp> {
         useMaterial3: true,
       ),
       
-      home: HomeScreen(
+      // Pantalla inicial basada en si hay sesión activa
+      home: _buildInitialScreen(),
+    );
+  }
+
+  Widget _buildInitialScreen() {
+    // Verificar si hay sesión activa
+    final isAuthenticated = SupabaseService.isAuthenticated;
+    
+    if (isAuthenticated) {
+      // Si hay sesión, ir directo a Home
+      return HomeScreen(
         pedido: _pedidoActual,
         onPedidoActualizado: _actualizarPedido,
         modoOscuro: _modoOscuro,
         onToggleTema: _toggleTema,
-      ),
-    );
+      );
+    } else {
+      // Si no hay sesión, mostrar Login
+      return LoginScreen(
+        pedido: _pedidoActual,
+        onPedidoActualizado: _actualizarPedido,
+        modoOscuro: _modoOscuro,
+        onToggleTema: _toggleTema,
+      );
+    }
   }
 }
